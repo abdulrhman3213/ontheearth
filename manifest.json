@@ -1,0 +1,21 @@
+{
+  "name": "USMLE Step 1 Mission Control",
+  "short_name": "Mission Control",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/825/825590.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/825/825590.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}

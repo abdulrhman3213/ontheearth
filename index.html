@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>USMLE Step 1 - Mission Control</title>
+    
+    <link rel="manifest" href="./manifest.json">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Mission Control">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/825/825590.png">
+    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/825/825590.png">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .mission-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .mission-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+        }
+
+        .mission-card.completed {
+            background-color: #064e3b !important; /* Emerald 900 */
+            border-color: #10b981 !important; /* Emerald 500 */
+        }
+        
+        .mission-card.partial {
+            background-color: #1e3a8a40; /* Blue 900 with opacity */
+            border-color: #3b82f660; /* Blue 500 with opacity */
+        }
+
+        .progress-bar-fill {
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Custom stylish checkboxes for phases */
+        .phase-checkbox {
+            appearance: none;
+            background-color: #0f172a;
+            margin: 0;
+            font: inherit;
+            color: currentColor;
+            width: 1.15em;
+            height: 1.15em;
+            border: 2px solid #475569;
+            border-radius: 0.25em;
+            display: grid;
+            place-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .phase-checkbox::before {
+            content: "";
+            width: 0.65em;
+            height: 0.65em;
+            transform: scale(0);
+            transition: 120ms transform ease-in-out;
+            box-shadow: inset 1em 1em #10b981;
+            background-color: transform-origin: bottom left;
+            clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+        }
+
+        .phase-checkbox:checked {
+            border-color: #10b981;
+        }
+
+        .phase-checkbox:checked::before {
+            transform: scale(1);
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto mb-6">
+        <header class="flex flex-col md:flex-row justify-between items-center mb-6 border-b border-slate-700 pb-6">
+            <div>
+                <h1 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight flex items-center gap-3">
+                    <span class="text-blue-500">USMLE</span> Mission Control
+                </h1>
+                <p class="text-slate-400 mt-2 text-sm md:text-base">Dr. Ryan's Step 1 Tracker | UWorld & NBME Integrated Planner</p>
+            </div>
+            <div class="mt-4 md:mt-0 flex flex-col sm:flex-row gap-3 items-center">
+                <div class="flex items-center gap-2 bg-slate-800 px-3 py-2 rounded-lg border border-slate-600">
+                    <label for="baseline-level" class="text-xs font-semibold text-slate-300 uppercase">Baseline Level:</label>
+                    <select id="baseline-level" onchange="updateView()" class="bg-slate-900 text-sm text-blue-400 border border-slate-600 rounded outline-none cursor-pointer p-1">
+                        <option value="1.3">Beginner (+30% Time)</option>
+                        <option value="1.0" selected>Intermediate (Baseline)</option>
+                        <option value="0.8">Strong (-20% Time)</option>
+                    </select>
+                </div>
+                <button onclick="resetProgress()" class="px-4 py-2 bg-slate-800 hover:bg-red-900/50 text-red-400 rounded-lg text-sm transition-colors border border-slate-700 hover:border-red-500">
+                    Reset Progress
+                </button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div class="bg-blue-900/20 border border-blue-500/30 rounded-xl p-4 flex items-start gap-3">
+                <span class="text-blue-400 text-xl">💡</span>
+                <p class="text-sm text-blue-200 leading-relaxed">
+                    <strong>UWorld Mirror:</strong> All modules match your exact UWorld Q-Bank sizes. Remember, general principles (like Pathology) have dedicated questions, but the majority of their questions are integrated within Organ Systems.
+                </p>
+            </div>
+            <div class="bg-emerald-900/20 border border-emerald-500/30 rounded-xl p-4 flex items-start gap-3">
+                <span class="text-emerald-400 text-xl">🧠</span>
+                <p class="text-sm text-emerald-200 leading-relaxed">
+                    <strong>3-Phase Mastery:</strong> A module isn't finished in one go. Check off <span class="text-indigo-400 font-bold">1st Pass</span> (Learning), <span class="text-amber-400 font-bold">Review</span> (Consolidation), and <span class="text-emerald-400 font-bold">QBank</span> separately. Your global score updates with every phase!
+                </p>
+            </div>
+        </div>
+
+        <div class="bg-slate-800 rounded-2xl p-6 md:p-8 shadow-xl border border-slate-700 relative overflow-hidden mb-8">
+            <div class="absolute -right-20 -top-20 w-64 h-64 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-10"></div>
+            
+            <div class="relative z-10 flex flex-col md:flex-row gap-8 justify-between">
+                <div class="flex-1">
+                    <div class="flex justify-between items-end mb-4">
+                        <div>
+                            <p class="text-slate-400 text-sm font-semibold uppercase tracking-wider mb-1">Overall Exam Readiness</p>
+                            <h2 class="text-5xl font-black text-white"><span id="percentage-text">0</span><span class="text-2xl text-slate-400">%</span></h2>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-emerald-400 font-medium text-sm" id="completed-text">0 / 26 Fully Mastered</p>
+                        </div>
+                    </div>
+                    
+                    <div class="h-4 w-full bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+                        <div id="progress-bar" class="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-400 progress-bar-fill relative" style="width: 0%;">
+                            <div class="absolute top-0 right-0 bottom-0 w-10 bg-white opacity-20 blur-sm"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex-1 bg-slate-900/50 rounded-xl p-4 border border-slate-700/50 flex flex-col justify-center">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 text-center">Estimated Global Study Time</h3>
+                    <div class="grid grid-cols-3 gap-2 text-center" title="Calculated primarily from systems to avoid heavy double-counting of integrated disciplines.">
+                        <div class="p-2 bg-slate-800 rounded-lg border border-slate-700">
+                            <div class="text-[10px] md:text-xs text-slate-400 mb-1">Total 1st Pass</div>
+                            <div class="text-sm md:text-base font-bold text-indigo-400" id="global-first">0h</div>
+                        </div>
+                        <div class="p-2 bg-slate-800 rounded-lg border border-slate-700">
+                            <div class="text-[10px] md:text-xs text-slate-400 mb-1">Total Review</div>
+                            <div class="text-sm md:text-base font-bold text-amber-400" id="global-review">0h</div>
+                        </div>
+                        <div class="p-2 bg-slate-800 rounded-lg border border-slate-700">
+                            <div class="text-[10px] md:text-xs text-slate-400 mb-1">Total QBank</div>
+                            <div class="text-sm md:text-base font-bold text-emerald-400" id="global-qbank">0h</div>
+                        </div>
+                    </div>
+                    <div class="mt-3 text-center">
+                        <span class="text-xs text-slate-500 font-medium px-3 py-1 bg-slate-800 rounded-full">
+                            Total Est. Range: <strong class="text-slate-300" id="global-total">0–0h</strong>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto mb-10">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-bold text-slate-200">1. Organ Systems & Clinical Sub-specialties</h3>
+            <div class="text-xs text-slate-400 bg-slate-800 px-3 py-1 rounded-full border border-slate-700">Sorted by UWorld Size</div>
+        </div>
+        <div id="systems-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto mb-10">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-2">
+            <h3 class="text-xl font-bold text-slate-200">2. General Principles & Cross-System Disciplines</h3>
+            <div class="text-xs text-amber-400/80 bg-amber-900/20 px-3 py-1 rounded-full border border-amber-700/30">
+                Most Qs are integrated, but these are the "General" UWorld blocks.
+            </div>
+        </div>
+        <div id="disciplines-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            </div>
+    </div>
+
+    <script>
+        // Exact UWorld Topics & Q-Counts mapped to NBME weights & Phased times
+        // Points are divisible by 3 (since there are 3 phases)
+        const systems = [
+            { id: 'cardio', name: 'Cardiovascular System', qCount: 414, range: '11–15%', icon: '🫀', points: 12, times: { first: [40, 50], review: [15, 20], qbank: [35, 45] } },
+            { id: 'neuro', name: 'Nervous System', qCount: 398, range: '9–13%', icon: '🧠', points: 12, times: { first: [40, 50], review: [15, 20], qbank: [35, 45] } },
+            { id: 'gi', name: 'Gastrointestinal & Nutrition', qCount: 307, range: '9–13%', icon: '🍎', points: 12, times: { first: [30, 40], review: [10, 15], qbank: [25, 35] } },
+            { id: 'id', name: 'Infectious Diseases', qCount: 270, range: 'Int. Micro', icon: '🦠', points: 9, times: { first: [25, 35], review: [10, 15], qbank: [20, 30] } },
+            { id: 'pulm', name: 'Pulmonary & Critical Care', qCount: 265, range: '9–13%', icon: '🫁', points: 12, times: { first: [30, 40], review: [10, 15], qbank: [20, 30] } },
+            { id: 'hemonc', name: 'Hematology & Oncology', qCount: 230, range: '5–9%', icon: '🩸', points: 9, times: { first: [25, 35], review: [10, 15], qbank: [20, 25] } },
+            { id: 'renal', name: 'Renal, Urinary & Electrolytes', qCount: 224, range: '5–9%', icon: '💧', points: 9, times: { first: [25, 35], review: [10, 15], qbank: [20, 25] } },
+            { id: 'endo', name: 'Endocrine, Diabetes & Metab.', qCount: 199, range: '4–8%', icon: '⚖️', points: 9, times: { first: [20, 30], review: [8, 12], qbank: [15, 20] } },
+            { id: 'psych', name: 'Psychiatric / Behavioral', qCount: 179, range: '4–6%', icon: '🛋️', points: 6, times: { first: [15, 20], review: [5, 10], qbank: [15, 20] } },
+            { id: 'msk', name: 'Rheumatology / Ortho / Sports', qCount: 166, range: '6–10%', icon: '🦴', points: 9, times: { first: [20, 25], review: [8, 12], qbank: [15, 20] } },
+            { id: 'immuno', name: 'Allergy & Immunology', qCount: 108, range: 'Int. Immuno', icon: '🛡️', points: 6, times: { first: [15, 20], review: [5, 10], qbank: [10, 15] } },
+            { id: 'derm', name: 'Dermatology', qCount: 100, range: '1–2%', icon: '🧴', points: 3, times: { first: [10, 15], review: [4, 6], qbank: [8, 12] } },
+            { id: 'femalerepro', name: 'Female Repro & Breast', qCount: 80, range: '5–9% (Part)', icon: '♀️', points: 3, times: { first: [10, 15], review: [3, 5], qbank: [8, 10] } },
+            { id: 'pregnancy', name: 'Pregnancy, Childbirth & Puerp.', qCount: 59, range: '5–9% (Part)', icon: '🤰', points: 3, times: { first: [8, 12], review: [3, 5], qbank: [5, 8] } },
+            { id: 'malerepro', name: 'Male Reproductive System', qCount: 51, range: '5–9% (Part)', icon: '♂️', points: 3, times: { first: [6, 10], review: [2, 4], qbank: [5, 8] } },
+            { id: 'ent', name: 'Ear, Nose & Throat (ENT)', qCount: 40, range: '1–2%', icon: '👂', points: 3, times: { first: [5, 8], review: [2, 4], qbank: [3, 5] } },
+            { id: 'poison', name: 'Poisoning & Environmental', qCount: 33, range: '1–2%', icon: '☠️', points: 3, times: { first: [4, 6], review: [1, 2], qbank: [2, 4] } },
+            { id: 'ophtho', name: 'Ophthalmology', qCount: 30, range: '1–2%', icon: '👁️', points: 3, times: { first: [4, 6], review: [1, 2], qbank: [2, 4] } },
+            { id: 'misc', name: 'Miscellaneous (Multisystem)', qCount: 22, range: '1–2%', icon: '🧩', points: 3, times: { first: [3, 5], review: [1, 2], qbank: [2, 3] } }
+        ];
+
+        const disciplines = [
+            { id: 'biostats', name: 'Biostatistics & Epidemiology', qCount: 120, range: '4–6%', icon: '📊', points: 6, times: { first: [15, 20], review: [5, 10], qbank: [15, 20] } },
+            { id: 'ethics', name: 'Social Sciences (Ethics/Legal)', qCount: 109, range: '2–3%', icon: '🤝', points: 3, times: { first: [10, 15], review: [3, 5], qbank: [8, 12] } },
+            { id: 'path_gen', name: 'Pathology (Gen. Principles)', qCount: 39, range: 'Int (830 Tot)', icon: '🔬', points: 9, times: { first: [25, 35], review: [10, 15], qbank: [15, 25] } },
+            { id: 'pharma_gen', name: 'Pharmacology (Gen. Princ.)', qCount: 45, range: 'Int (546 Tot)', icon: '💊', points: 9, times: { first: [20, 30], review: [10, 15], qbank: [15, 25] } },
+            { id: 'micro_gen', name: 'Microbiology (Gen. Princ.)', qCount: 30, range: 'Int (347 Tot)', icon: '🧫', points: 9, times: { first: [20, 30], review: [10, 15], qbank: [15, 25] } },
+            { id: 'biochem_gen', name: 'Biochemistry (Gen. Princ.)', qCount: 65, range: 'Int (156 Tot)', icon: '🧪', points: 6, times: { first: [15, 25], review: [8, 12], qbank: [10, 15] } },
+            { id: 'genetics_gen', name: 'Genetics (Gen. Principles)', qCount: 62, range: 'Int (106 Tot)', icon: '🧬', points: 6, times: { first: [15, 20], review: [5, 10], qbank: [10, 15] } }
+        ];
+
+        const allMissions = [...systems, ...disciplines];
+        const totalPoints = allMissions.reduce((sum, item) => sum + item.points, 0);
+
+        // State Management
+        // Format: userProgress = { "cardio": { first: true, review: false, qbank: false }, ... }
+        let userProgress = {};
+
+        function init() {
+            const saved = localStorage.getItem('dr_ryan_usmle_uworld_phases_v4');
+            if (saved) {
+                try {
+                    userProgress = JSON.parse(saved);
+                } catch (e) {
+                    userProgress = {};
+                }
+            }
+            updateView();
+        }
+
+        function saveProgress() {
+            localStorage.setItem('dr_ryan_usmle_uworld_phases_v4', JSON.stringify(userProgress));
+        }
+
+        window.resetProgress = function() {
+            if (confirm('Are you sure you want to reset all 3 phases across all modules?')) {
+                userProgress = {};
+                saveProgress();
+                updateView();
+            }
+        }
+
+        window.togglePhase = function(missionId, phase) {
+            if (!userProgress[missionId]) {
+                userProgress[missionId] = { first: false, review: false, qbank: false };
+            }
+            userProgress[missionId][phase] = !userProgress[missionId][phase];
+            saveProgress();
+            
+            // Fast DOM update for the card visually without re-rendering everything
+            updateView(); 
+        }
+
+        function formatRange(min, max, mult) {
+            return `${Math.round(min * mult)}–${Math.round(max * mult)}h`;
+        }
+
+        function getCardState(missionId) {
+            const m = userProgress[missionId] || {};
+            let count = 0;
+            if (m.first) count++;
+            if (m.review) count++;
+            if (m.qbank) count++;
+            
+            if (count === 3) return 'completed';
+            if (count > 0) return 'partial';
+            return 'none';
+        }
+
+        window.updateView = function() {
+            const multiplier = parseFloat(document.getElementById('baseline-level').value);
+            
+            renderCards('systems-container', systems, multiplier);
+            renderCards('disciplines-container', disciplines, multiplier);
+            
+            updateDashboard(multiplier);
+        }
+
+        function updateDashboard(multiplier = parseFloat(document.getElementById('baseline-level').value)) {
+            let earnedPoints = 0;
+            let fullyCompletedCount = 0;
+            
+            allMissions.forEach(mission => {
+                const prog = userProgress[mission.id] || {};
+                let phaseCount = 0;
+                
+                if (prog.first) { earnedPoints += (mission.points / 3); phaseCount++; }
+                if (prog.review) { earnedPoints += (mission.points / 3); phaseCount++; }
+                if (prog.qbank) { earnedPoints += (mission.points / 3); phaseCount++; }
+                
+                if (phaseCount === 3) fullyCompletedCount++;
+            });
+
+            // Readiness Logic
+            const readinessPercentage = Math.min(100, (earnedPoints / totalPoints) * 100);
+            document.getElementById('percentage-text').innerText = Math.round(readinessPercentage);
+            document.getElementById('completed-text').innerText = `${fullyCompletedCount} / ${allMissions.length} Fully Mastered`;
+            document.getElementById('progress-bar').style.width = `${readinessPercentage}%`;
+
+            const progressBar = document.getElementById('progress-bar');
+            if (readinessPercentage < 30) {
+                progressBar.className = "h-full bg-gradient-to-r from-red-500 to-orange-500 progress-bar-fill relative";
+            } else if (readinessPercentage < 70) {
+                progressBar.className = "h-full bg-gradient-to-r from-orange-500 to-blue-500 progress-bar-fill relative";
+            } else {
+                progressBar.className = "h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-400 progress-bar-fill relative";
+            }
+
+            // Global Metrics Calculation (Systems primarily)
+            let totalFirstMin = 0, totalFirstMax = 0;
+            let totalRevMin = 0, totalRevMax = 0;
+            let totalQbankMin = 0, totalQbankMax = 0;
+
+            systems.forEach(sys => {
+                totalFirstMin += sys.times.first[0]; totalFirstMax += sys.times.first[1];
+                totalRevMin += sys.times.review[0]; totalRevMax += sys.times.review[1];
+                totalQbankMin += sys.times.qbank[0]; totalQbankMax += sys.times.qbank[1];
+            });
+
+            document.getElementById('global-first').innerText = formatRange(totalFirstMin, totalFirstMax, multiplier);
+            document.getElementById('global-review').innerText = formatRange(totalRevMin, totalRevMax, multiplier);
+            document.getElementById('global-qbank').innerText = formatRange(totalQbankMin, totalQbankMax, multiplier);
+
+            const grandMin = Math.round((totalFirstMin + totalRevMin + totalQbankMin) * multiplier);
+            const grandMax = Math.round((totalFirstMax + totalRevMax + totalQbankMax) * multiplier);
+            document.getElementById('global-total').innerText = `${grandMin}–${grandMax}h`;
+        }
+
+        function renderCards(containerId, dataArray, multiplier) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+
+            dataArray.forEach(mission => {
+                const state = getCardState(mission.id);
+                let cardClass = 'bg-slate-800 border-slate-700';
+                if (state === 'completed') cardClass = 'completed';
+                else if (state === 'partial') cardClass = 'partial';
+                
+                const rangeColorClass = mission.range.includes('Int') ? 'text-amber-400 border-amber-700/50 bg-amber-900/20' : 'text-blue-400 border-blue-700/50 bg-slate-900';
+                
+                const prog = userProgress[mission.id] || {};
+
+                const cardHtml = `
+                    <div id="card-${mission.id}" class="mission-card flex flex-col border rounded-xl p-5 ${cardClass}">
+                        <div class="flex items-start justify-between mb-4">
+                            <div class="pr-2">
+                                <h4 class="font-bold text-slate-100 flex items-center gap-2 text-base md:text-lg mb-2">
+                                    <span>${mission.icon}</span> ${mission.name}
+                                </h4>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="text-[10px] sm:text-xs font-semibold px-2 py-0.5 border rounded ${rangeColorClass}">
+                                        NBME: ${mission.range}
+                                    </span>
+                                    <span class="text-[10px] sm:text-xs font-bold px-2 py-0.5 bg-slate-700 border border-slate-600 rounded text-slate-200">
+                                        ${mission.qCount} Qs
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-auto grid grid-cols-3 gap-2 bg-slate-900/60 rounded-lg p-3 border border-slate-700/50 text-center">
+                            
+                            <label class="flex flex-col items-center cursor-pointer p-1 rounded hover:bg-slate-800 transition-colors">
+                                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">1st Pass</div>
+                                <div class="text-xs font-bold text-indigo-400 mb-2">${formatRange(mission.times.first[0], mission.times.first[1], multiplier)}</div>
+                                <input type="checkbox" class="phase-checkbox" 
+                                    ${prog.first ? 'checked' : ''} 
+                                    onchange="togglePhase('${mission.id}', 'first')">
+                            </label>
+
+                            <label class="flex flex-col items-center cursor-pointer p-1 rounded hover:bg-slate-800 transition-colors border-l border-slate-700/50">
+                                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Review</div>
+                                <div class="text-xs font-bold text-amber-400 mb-2">${formatRange(mission.times.review[0], mission.times.review[1], multiplier)}</div>
+                                <input type="checkbox" class="phase-checkbox" 
+                                    ${prog.review ? 'checked' : ''} 
+                                    onchange="togglePhase('${mission.id}', 'review')">
+                            </label>
+
+                            <label class="flex flex-col items-center cursor-pointer p-1 rounded hover:bg-slate-800 transition-colors border-l border-slate-700/50">
+                                <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">QBank</div>
+                                <div class="text-xs font-bold text-emerald-400 mb-2">${formatRange(mission.times.qbank[0], mission.times.qbank[1], multiplier)}</div>
+                                <input type="checkbox" class="phase-checkbox" 
+                                    ${prog.qbank ? 'checked' : ''} 
+                                    onchange="togglePhase('${mission.id}', 'qbank')">
+                            </label>
+
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', cardHtml);
+            });
+        }
+
+        // Initialize App
+        window.onload = init;
+    </script>
+
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js')
+            .then(reg => console.log('Service Worker Registered Successfully!'))
+            .catch(err => console.log('Service Worker Registration Failed:', err));
+        });
+      }
+    </script>
+</body>
+</html>
